@@ -503,9 +503,62 @@ const BankApi = {
       const res = await this.postApi('/api/loan/simulate', { principal, tenorMonths, interestRate, calculationType });
       if (res) return res;
     }
-    const r = (interestRate / 100) / 12;
-    const installment = principal * (r * Math.pow(1 + r, tenorMonths)) / (Math.pow(1 + r, tenorMonths) - 1);
-    return { monthlyInstallment: Math.round(installment), totalPayment: Math.round(installment * tenorMonths) };
+    const monthlyRate = (interestRate / 100) / 12;
+    const schedule = [];
+    let monthlyInstallment;
+    let totalInterest;
+    let totalPayment;
+
+    if (String(calculationType).toUpperCase() === 'FLAT') {
+      const principalPerMonth = principal / tenorMonths;
+      const interestPerMonth = principal * monthlyRate;
+      monthlyInstallment = principalPerMonth + interestPerMonth;
+      totalInterest = interestPerMonth * tenorMonths;
+      totalPayment = principal + totalInterest;
+
+      let remaining = principal;
+      for (let month = 1; month <= tenorMonths; month++) {
+        remaining -= principalPerMonth;
+        schedule.push({
+          month,
+          installment: Math.round(monthlyInstallment),
+          principalPortion: Math.round(principalPerMonth),
+          interestPortion: Math.round(interestPerMonth),
+          remainingPrincipal: Math.max(0, Math.round(remaining))
+        });
+      }
+    } else {
+      monthlyInstallment = monthlyRate === 0
+        ? principal / tenorMonths
+        : principal * (monthlyRate * Math.pow(1 + monthlyRate, tenorMonths)) / (Math.pow(1 + monthlyRate, tenorMonths) - 1);
+      totalPayment = monthlyInstallment * tenorMonths;
+      totalInterest = totalPayment - principal;
+
+      let remaining = principal;
+      for (let month = 1; month <= tenorMonths; month++) {
+        const interestPortion = remaining * monthlyRate;
+        const principalPortion = monthlyInstallment - interestPortion;
+        remaining -= principalPortion;
+        schedule.push({
+          month,
+          installment: Math.round(monthlyInstallment),
+          principalPortion: Math.round(principalPortion),
+          interestPortion: Math.round(interestPortion),
+          remainingPrincipal: Math.max(0, Math.round(remaining))
+        });
+      }
+    }
+
+    return {
+      principal,
+      tenorMonths,
+      annualRate: interestRate,
+      calcType: calculationType,
+      monthlyInstallment: Math.round(monthlyInstallment),
+      totalInterest: Math.round(totalInterest),
+      totalPayment: Math.round(totalPayment),
+      schedule
+    };
   },
 
   async applyLoan(params) {
