@@ -225,9 +225,16 @@ const PinjamanModule = {
     if (elTot) elTot.innerText = App.formatRupiah(calc.totalPayment);
   },
 
-  showSchedule() {
-    if (!this.scheduleData || !this.scheduleData.schedule) return;
+  async showSchedule() {
+    if (!this.scheduleData || !Array.isArray(this.scheduleData.schedule)) {
+      await this.recalc();
+    }
+
     const s = this.scheduleData;
+    if (!s || !Array.isArray(s.schedule)) {
+      App.toast('Jadwal angsuran belum tersedia. Silakan coba lagi.', 'danger');
+      return;
+    }
 
     App.showModal(`Jadwal Angsuran - ${s.tenorMonths} Bulan`, `
       <div class="bank-table-container" style="max-height: 380px; overflow-y: auto;">
