@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<!--
+  ==========================================================================
+  NUSANTARA BANK - NusaMobile Digital Banking (Frontend Utama / SPA)
+  Struktur halaman:
+  1. Sidebar Kiri  : Navigasi menu utama, rekening, transaksi, produk & admin
+  2. Topbar Atas   : Tombol Kembali, judul halaman, pencarian, status, profil
+  3. Content Area  : Kontainer dinamis tempat tiap modul JS dirender
+  4. Modal & Toast : Dialog pop-up transaksi, pratinjau cetak, & notifikasi
+  5. Script JS     : Memuat seed, API manager, modul fitur, & controller App
+  ==========================================================================
+-->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NUSANTARA BANK - NusaMobile Digital Banking</title>
+  <link rel="icon" type="image/png" href="assets/logo-nusantara.png">
+  
+  <!-- Font Google: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Font Awesome Icons (Fallback) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  
+  <!-- Chart.js for Financial Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Tesseract.js for Browser e-KTP OCR Scanning -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  
+  <!-- Premium Digital Banking Stylesheet -->
+  <link rel="stylesheet" href="css/style.css?v=5.4">
+</head>
+<body>
+
+  <!-- Mobile Backdrop -->
+  <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="App.toggleMobileSidebar(false)"></div>
+
+  <!-- Left Sidebar Navigation -->
+  <aside class="nusa-sidebar" id="app-sidebar">
+    <!-- Brand Header -->
+    <div class="sidebar-brand" onclick="App.navigateTo('OVERVIEW')" title="Nusantara Bank Beranda">
+      <div class="brand-symbol" style="background: #ffffff; padding: 3px; overflow: hidden;">
+        <img src="assets/logo-nusantara.png" alt="Logo Nusantara Bank" style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px; display: block;" />
+      </div>
+      <div class="brand-text-block">
+        <h1>NUSANTARA BANK</h1>
+        <span>NusaMobile • Digital</span>
+      </div>
+    </div>
+
+    <!-- Navigation Menu Items -->
+    <div class="sidebar-menu-scroll">
+      <div class="menu-category-title">Utama</div>
+      <button class="sidebar-item active" data-nav="OVERVIEW" onclick="App.navigateTo('OVERVIEW')">
+        <i data-lucide="layout-dashboard"></i>
+        <span>Dashboard</span>
+      </button>
+
+      <!-- Menu khusus sebelum buat akun -->
+      <button class="sidebar-item" id="sidebar-guest-register" onclick="App.showRegisterModal()" style="display: none;">
+        <i data-lucide="user-plus"></i>
+        <span>Buat Akun Baru</span>
+      </button>
+
+      <!-- Seluruh fitur perbankan (muncul setelah nasabah buat akun & login) -->
+      <div id="sidebar-auth-features" style="display: none;">
+        <!-- Rekening with Submenu -->
+        <div class="sidebar-group">
+          <button class="sidebar-item has-sub" id="nav-group-rekening" onclick="App.toggleSubmenu('rekening-sub')">
+            <i data-lucide="wallet-cards"></i>
+            <span>Rekening</span>
+            <i data-lucide="chevron-down" class="sub-arrow" id="arrow-rekening-sub"></i>
+          </button>
+          <div class="sidebar-submenu" id="rekening-sub">
+            <button class="sidebar-subitem" data-nav="TABUNGAN" onclick="App.navigateTo('TABUNGAN')">
+              <i data-lucide="wallet"></i>
+              <span>Tabungan</span>
+            </button>
+            <button class="sidebar-subitem" data-nav="GIRO" onclick="App.navigateTo('GIRO')">
+              <i data-lucide="file-text"></i>
+              <span>Giro & Cek</span>
+            </button>
+            <button class="sidebar-subitem" data-nav="DEPOSITO" onclick="App.navigateTo('DEPOSITO')">
+              <i data-lucide="vault"></i>
+              <span>Deposito</span>
+            </button>
+            <button class="sidebar-subitem" onclick="App.showRegisterModal()">
+              <i data-lucide="user-plus"></i>
+              <span>Buka Rekening Baru</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-category-title">Transaksi</div>
+        <button class="sidebar-item" data-nav="TRANSFER" onclick="App.navigateTo('TRANSFER')">
+          <i data-lucide="arrow-left-right"></i>
+          <span>Transfer</span>
+        </button>
+        <button class="sidebar-item" data-nav="TOPUP" onclick="App.navigateTo('TOPUP')">
+          <i data-lucide="smartphone-charging"></i>
+          <span>Top Up</span>
+        </button>
+        <button class="sidebar-item" data-nav="KARTU" onclick="App.navigateTo('KARTU')">
+          <i data-lucide="credit-card"></i>
+          <span>Kartu Debit & Kredit</span>
+        </button>
+
+        <div class="menu-category-title">Produk & Pembiayaan</div>
+        <button class="sidebar-item" data-nav="PINJAMAN" onclick="App.navigateTo('PINJAMAN')">
+          <i data-lucide="badge-percent"></i>
+          <span>Pinjaman</span>
+        </button>
+        <button class="sidebar-item" data-nav="INVESTASI" onclick="App.navigateTo('INVESTASI')">
+          <i data-lucide="trending-up"></i>
+          <span>Investasi</span>
+        </button>
+
+        <div class="menu-category-title">Aktivitas & Akun</div>
+        <button class="sidebar-item" data-nav="RIWAYAT" onclick="App.navigateTo('RIWAYAT')">
+          <i data-lucide="history"></i>
+          <span>Riwayat Transaksi</span>
+        </button>
+        <button class="sidebar-item" data-nav="LAPORAN" onclick="App.navigateTo('LAPORAN')">
+          <i data-lucide="file-spreadsheet"></i>
+          <span>Laporan</span>
+        </button>
+        <button class="sidebar-item" data-nav="PENGATURAN" onclick="App.navigateTo('PENGATURAN')">
+          <i data-lucide="settings"></i>
+          <span>Pengaturan</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer">
+      <button class="sidebar-officer-btn" id="btn-officer-mode" onclick="App.toggleRole()">
+        <i data-lucide="shield-check"></i>
+        <span id="officer-btn-text">Portal Petugas Bank</span>
+      </button>
+      <button class="sidebar-officer-btn" id="btn-logout-sidebar" onclick="App.logout()" style="display: none; margin-top: 8px; background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fecaca;">
+        <i data-lucide="log-out"></i>
+        <span>Log Out / Keluar</span>
+      </button>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding: 0 4px;">
+        <span style="font-size: 0.68rem; color: #64748b;">NusaMobile v2.4</span>
+        <button onclick="App.confirmResetDemo()" style="background: none; border: none; color: #94a3b8; font-size: 0.72rem; cursor: pointer; text-decoration: underline;">
+          Reset Data
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Layout -->
+  <main class="nusa-main-layout">
+    <!-- Topbar Header -->
+    <header class="nusa-topbar">
+      <div class="topbar-left">
+        <button class="btn-mobile-menu" onclick="App.toggleMobileSidebar(true)" title="Menu Navigasi">
+          <i data-lucide="menu"></i>
+        </button>
+        <button id="btn-nav-back" class="btn-nusa btn-nusa-outline btn-nusa-sm" onclick="App.goBack()" title="Kembali ke halaman sebelumnya" style="display: none; align-items: center; gap: 5px; flex-shrink: 0; padding: 6px 12px;">
+          <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+          <span>Kembali</span>
+        </button>
+        <div class="topbar-page-info">
+          <h2 id="page-title">Dashboard</h2>
+          <p id="page-subtitle">Selamat datang di NusaMobile Digital Banking</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <!-- Search Box -->
+        <div class="topbar-search" id="topbar-search-box" style="display: none;">
+          <i data-lucide="search"></i>
+          <input type="text" id="global-search" placeholder="Cari transaksi, rekening, menu..." onkeyup="App.handleGlobalSearch(event)" />
+        </div>
+
+        <!-- Academic Notice Badge -->
+        <div class="academic-notice-pill">
+          <span class="dot"></span>
+          <span>SIMULASI AKADEMIK</span>
+        </div>
+
+        <!-- Server Status Indicator -->
+        <div class="server-pill" id="connection-badge" title="Status Koneksi Backend">
+          <i class="fas fa-circle-notch fa-spin"></i> Memeriksa Server...
+        </div>
+
+        <!-- Notification Bell Dropdown -->
+        <div class="notif-wrapper" id="topbar-notif-box" style="display: none;">
+          <button class="btn-notif-bell" onclick="App.toggleNotifDropdown()" id="btn-notif-bell" title="Pemberitahuan & Notifikasi">
+            <i data-lucide="bell"></i>
+            <span class="notif-badge-count" id="notif-badge-count">0</span>
+          </button>
+          
+          <div class="notif-dropdown" id="notif-dropdown">
+            <div class="notif-dropdown-header">
+              <span>Pemberitahuan</span>
+              <button onclick="App.markAllNotifsRead()" style="background:none; border:none; color: var(--nusa-blue); font-size: 0.72rem; font-weight: 700; cursor: pointer;">Tandai Dibaca</button>
+            </div>
+            <div class="notif-dropdown-list" id="notif-dropdown-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Tombol Buka Rekening Baru / Registrasi Akun -->
+        <button class="btn-nusa btn-nusa-gold btn-nusa-sm btn-topbar-register" onclick="App.showRegisterModal()" title="Buka Rekening Baru / Registrasi Akun" style="white-space: nowrap; display: flex; align-items: center; gap: 6px; padding: 7px 14px; font-weight: 700; border-radius: 8px;">
+          <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i>
+          <span>Buka Rekening Baru</span>
+        </button>
+
+        <!-- User Profile Widget -->
+        <div class="user-profile-widget" onclick="App.isLoggedIn() ? App.navigateTo('PENGATURAN') : App.showRegisterModal()" title="Profil Pengguna & Pengaturan">
+          <div class="user-avatar-circle" id="nav-user-avatar">BP</div>
+          <div class="user-profile-meta">
+            <div class="user-name-title" id="nav-user-name">Memuat...</div>
+            <div class="user-cif-tier" id="nav-user-cif">NusaMobile Digital Banking</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Content Area (Dashboard or Page Content) -->
+    <div class="nusa-canvas" id="content-area">
+      <!-- Dynamic modules are rendered here -->
+    </div>
+  </main>
+
+  <!-- Reusable Modal Dialog -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-title">Formulir Transaksi</h3>
+        <button class="modal-close" onclick="App.closeModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body">
+        <!-- Content inserted dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Circular QRIS PAY Button (Persis Gaya DANA / BCA / Livin') -->
+  <div class="floating-qris-btn-wrapper" id="btn-floating-qris" onclick="App.navigateTo('PEMBAYARAN')" title="Scan & Bayar QRIS Instan">
+    <div class="qris-circle-button">
+      <i data-lucide="qr-code"></i>
+      <span class="qris-pay-text">PAY</span>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Global Loader -->
+  <div id="global-loader" style="display: none; position: fixed; inset: 0; background: rgba(6, 20, 38, 0.45); backdrop-filter: blur(2px); z-index: 3000; align-items: center; justify-content: center;">
+    <div style="background: #ffffff; padding: 22px 36px; border-radius: 16px; display: flex; align-items: center; gap: 16px; box-shadow: 0 20px 40px rgba(6, 20, 38, 0.3); font-weight: 700; color: #061426;">
+      <i class="fas fa-circle-notch fa-spin" style="font-size: 1.8rem; color: #f97316;"></i>
+      <span>Memproses Transaksi Perbankan...</span>
+    </div>
+  </div>
+
+  <!-- Application Scripts -->
+  <script src="js/seed.js?v=4.6"></script>
+  <script src="js/api.js?v=4.7"></script>
+  <script src="js/modules/tabungan.js?v=4.8"></script>
+  <script src="js/modules/giro.js?v=4.10"></script>
+  <script src="js/modules/deposito.js?v=4.9"></script>
+  <script src="js/modules/kartu.js?v=4.8"></script>
+  <script src="js/modules/pinjaman.js?v=4.8"></script>
+  <script src="js/modules/investasi.js?v=4.8"></script>
+  <script src="js/modules/admin.js?v=4.8"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="js/modules/pembayaran.js?v=5.1"></script>
+  <script src="js/app.js?v=5.6"></script>
+</body>
+</html>
